@@ -1,0 +1,56 @@
+name: Build ALG-SETUP FORGE (Portable & Setup.exe)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: 1. جلب ملفات المشروع (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 2. تجهيز بيئة .NET 8.0 LTS
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 3. استعادة الاعتماديات (Restore)
+        run: dotnet restore ALGSetupForge.csproj
+
+      - name: 4. بناء البرنامج كملف مستقل (Self-Contained win-x64)
+        run: dotnet publish ALGSetupForge.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o ./publish/win-x64
+
+      - name: 5. تثبيت وتضمين الأدوات المجانية (Inno Setup, NSIS, 7-Zip)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path ./publish/win-x64/Tools/InnoSetup
+          New-Item -ItemType Directory -Force -Path ./publish/win-x64/Tools/NSIS
+          New-Item -ItemType Directory -Force -Path ./publish/win-x64/Tools/7Zip
+
+          choco install innosetup nsis 7zip -y --no-progress
+
+          Copy-Item "C:\Program Files (x86)\Inno Setup 6\*" -Destination "./publish/win-x64/Tools/InnoSetup" -Recurse -Force
+          Copy-Item "C:\Program Files (x86)\NSIS\*" -Destination "./publish/win-x64/Tools/NSIS" -Recurse -Force
+          Copy-Item "C:\Program Files\7-Zip\7z.exe", "C:\Program Files\7-Zip\7z.dll" -Destination "./publish/win-x64/Tools/7Zip" -Force
+
+      - name: 6. ضغط النسخة المحمولة (Portable ZIP)
+        shell: pwsh
+        run: |
+          Compress-Archive -Path ./publish/win-x64/* -DestinationPath ./ALG-Setup-Forge-Portable-win-x64.zip -Force
+
+      - name: 7. بناء ملف التثبيت المباشر (Setup.exe) عبر ISCC.exe
+        shell: pwsh
+        run: |
+          & "./publish/win-x64/Tools/InnoSetup/ISCC.exe" "./installer/ALGSetupForge.iss" /O"./" /F"ALG-Setup-Forge-Installer-win-x64"
+
+      - name: 8. رفع المخرجات النهائية للتحميل (Upload Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALG-Setup-Forge-Releases
+          path: |
+            ./ALG-Setup-Forge-Portable-win-x64.zip
+            ./ALG-Setup-Forge-Installer-win-x64.exe
