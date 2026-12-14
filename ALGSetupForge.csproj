@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ALGSetupForge</AssemblyName>
+    <RootNamespace>ALGSetupForge</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>ALG Software</Authors>
+    <Company>ALG-SETUP FORGE</Company>
+    <Product>ALG-SETUP FORGE</Product>
+  </PropertyGroup>
+</Project>
